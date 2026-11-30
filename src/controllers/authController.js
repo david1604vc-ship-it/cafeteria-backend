@@ -7,6 +7,7 @@ const pool    = require('../db')
 const bcrypt  = require('bcryptjs')
 const jwt     = require('jsonwebtoken') 
 const twilio  = require('twilio')
+const crypto  = require('crypto')
 const { body, validationResult } = require('express-validator')
 require('dotenv').config()
 
@@ -256,7 +257,8 @@ const enviarCodigo = conManejadorDeErrores(async (req, res) => {
     [rows[0].id_usuario]
   )
 
-  const codigo = Math.floor(100000 + Math.random() * 900000).toString()
+  // crypto.randomInt es criptográficamente seguro (Math.random no lo es)
+  const codigo = crypto.randomInt(100000, 1000000).toString()
   const expira = new Date(Date.now() + 5 * 60 * 1000)
 
   await pool.query(
@@ -292,7 +294,8 @@ const enviarCodigo = conManejadorDeErrores(async (req, res) => {
     })
   }
 
-  console.log(`WhatsApp enviado a +52${telefono} — Código: ${codigo}`)
+  // Nunca registrar el código en los logs: quien lea los logs podría usarlo
+  console.log(`Código de recuperación enviado por WhatsApp a ***${telefono.slice(-4)}`)
   res.json({ mensaje: 'Si el número existe, recibirás un código por WhatsApp' })
 })
 

@@ -70,10 +70,20 @@ router.put('/:id/estado', verificarToken, soloAdmin, async (req, res) => {
   const { id } = req.params
   const { activo } = req.body
 
+  if (![0, 1, true, false].includes(activo)) {
+    return res.status(400).json({ mensaje: 'El campo "activo" debe ser 0 o 1' })
+  }
+  if (Number(id) === req.usuario.id_usuario && !activo) {
+    return res.status(400).json({ mensaje: 'No puedes desactivar tu propia cuenta' })
+  }
+
   try {
-    await pool.query(
-      'UPDATE usuarios SET activo = ? WHERE id_usuario = ?', [activo, id]
+    const [result] = await pool.query(
+      'UPDATE usuarios SET activo = ? WHERE id_usuario = ?', [activo ? 1 : 0, id]
     )
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ mensaje: 'Usuario no encontrado' })
+    }
     // [1] Expresión ternaria pura: resultado depende solo del parámetro
     const mensaje = activo ? 'Usuario activado' : 'Usuario desactivado'
     res.json({ mensaje })
