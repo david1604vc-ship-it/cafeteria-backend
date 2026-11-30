@@ -84,10 +84,14 @@ server.on('error', (err) => {
   console.error('Error al iniciar servidor:', err.message)
 })
 
-process.on('uncaughtException',  (err) => {
-  console.error('Error no capturado:', err.message)
+// Ante un error no controlado el proceso queda en un estado incierto:
+// se registra y se termina para que la plataforma (Render/E-nova) lo reinicie limpio.
+process.on('uncaughtException', (err) => {
+  console.error('Error no capturado:', err)
+  process.exit(1)
 })
 
 process.on('unhandledRejection', (err) => {
-  console.error('Promesa rechazada:', err.message)
+  console.error('Promesa rechazada sin manejar:', err)
+  process.exit(1)
 })

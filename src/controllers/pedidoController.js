@@ -8,6 +8,9 @@ const MAX_NOTA       = 255
 
 const esEnteroPositivo = (v) => Number.isInteger(v) && v > 0
 
+// #0001, #0002 … #12345 (crece sin límite)
+const crearFolio = (id_pedido) => '#' + String(id_pedido).padStart(4, '0')
+
 // Valida la lista de productos y junta repetidos: [{id_producto, cantidad}]
 // Devuelve { error } o { items }
 const normalizarProductos = (productos) => {
@@ -71,13 +74,15 @@ const crearPedido = async (req, res) => {
     })
     const total = Math.round(detalle.reduce((a, d) => a + d.subtotal, 0) * 100) / 100
 
-    const folio = '#' + String(Math.floor(Math.random() * 9000) + 1000)
-
     const [pedido] = await conn.query(
-      'INSERT INTO pedidos (folio, id_usuario, total, nota) VALUES (?,?,?,?)',
-      [folio, id_usuario, total, nota?.trim() || null]
+      "INSERT INTO pedidos (folio, id_usuario, total, nota) VALUES ('', ?, ?, ?)",
+      [id_usuario, total, nota?.trim() || null]
     )
     const id_pedido = pedido.insertId
+
+    // El folio sale del id: es único y nunca se repite (antes era aleatorio)
+    const folio = crearFolio(id_pedido)
+    await conn.query('UPDATE pedidos SET folio = ? WHERE id_pedido = ?', [folio, id_pedido])
 
     for (const d of detalle) {
       await conn.query(
@@ -103,6 +108,24 @@ const crearPedido = async (req, res) => {
   }
 }
 
+// Carga el detalle de TODOS los pedidos en una sola consulta (antes: 1 por pedido)
+const adjuntarDetalle = async (pedidos, conImagen = false) => {
+  if (pedidos.length === 0) return pedidos
+  const [detalle] = await pool.query(
+    `SELECT pd.*, pr.nombre${conImagen ? ', pr.imagen_url' : ''}
+     FROM pedido_detalle pd
+     JOIN productos pr ON pd.id_producto = pr.id_producto
+     WHERE pd.id_pedido IN (?)`,
+    [pedidos.map(p => p.id_pedido)]
+  )
+  const porPedido = new Map()
+  for (const d of detalle) {
+    if (!porPedido.has(d.id_pedido)) porPedido.set(d.id_pedido, [])
+    porPedido.get(d.id_pedido).push(d)
+  }
+  return pedidos.map(p => ({ ...p, productos: porPedido.get(p.id_pedido) || [] }))
+}
+
 // OBTENER PEDIDOS DEL USUARIO
 const getMisPedidos = async (req, res) => {
   const id_usuario = req.usuario.id_usuario
@@ -117,20 +140,10 @@ const getMisPedidos = async (req, res) => {
       [id_usuario]
     )
 
-    for (const pedido of pedidos) {
-      const [detalle] = await pool.query(
-        `SELECT pd.*, pr.nombre, pr.imagen_url
-         FROM pedido_detalle pd
-         JOIN productos pr ON pd.id_producto = pr.id_producto
-         WHERE pd.id_pedido = ?`,
-        [pedido.id_pedido]
-      )
-      pedido.productos = detalle
-    }
-
-    res.json(pedidos)
+    res.json(await adjuntarDetalle(pedidos, true))
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al obtener pedidos', error: err.message })
+    console.error('Error al obtener pedidos', err.message)
+    res.status(500).json({ mensaje: 'Error al obtener pedidos' })
   }
 }
 
@@ -145,20 +158,10 @@ const getTodosPedidos = async (req, res) => {
        ORDER BY p.creado_en DESC`
     )
 
-    for (const pedido of pedidos) {
-      const [detalle] = await pool.query(
-        `SELECT pd.*, pr.nombre
-         FROM pedido_detalle pd
-         JOIN productos pr ON pd.id_producto = pr.id_producto
-         WHERE pd.id_pedido = ?`,
-        [pedido.id_pedido]
-      )
-      pedido.productos = detalle
-    }
-
-    res.json(pedidos)
+    res.json(await adjuntarDetalle(pedidos))
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al obtener pedidos', error: err.message })
+    console.error('Error al obtener pedidos', err.message)
+    res.status(500).json({ mensaje: 'Error al obtener pedidos' })
   }
 }
 
@@ -178,7 +181,8 @@ const actualizarEstado = async (req, res) => {
     }
     res.json({ mensaje: 'Estado actualizado' })
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al actualizar estado', error: err.message })
+    console.error('Error al actualizar estado', err.message)
+    res.status(500).json({ mensaje: 'Error al actualizar estado' })
   }
 }
 
@@ -202,8 +206,13 @@ const getStatsHoy = async (req, res) => {
       productos_vendidos: productosVendidos[0].productos_vendidos,
     })
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al obtener estadísticas', error: err.message })
+    console.error('Error al obtener estadísticas', err.message)
+    res.status(500).json({ mensaje: 'Error al obtener estadísticas' })
   }
 }
 
-module.exports = { crearPedido, getMisPedidos, getTodosPedidos, actualizarEstado, getStatsHoy }
+module.exports = {
+  crearPedido, getMisPedidos, getTodosPedidos, actualizarEstado, getStatsHoy,
+  // Funciones puras exportadas para pruebas
+  normalizarProductos, crearFolio, ESTADOS_PEDIDO, METODOS_PAGO,
+}

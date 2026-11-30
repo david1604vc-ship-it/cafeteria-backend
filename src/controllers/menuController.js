@@ -8,7 +8,8 @@ const getCategorias = async (req, res) => {
     )
     res.json(rows)
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al obtener categorías', error: err.message })
+    console.error('Error al obtener categorías', err.message)
+    res.status(500).json({ mensaje: 'Error al obtener categorías' })
   }
 }
 
@@ -33,7 +34,8 @@ const getProductos = async (req, res) => {
     const [rows] = await pool.query(query, params)
     res.json(rows)
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al obtener productos', error: err.message })
+    console.error('Error al obtener productos', err.message)
+    res.status(500).json({ mensaje: 'Error al obtener productos' })
   }
 }
 
@@ -48,7 +50,8 @@ const getPromociones = async (req, res) => {
     )
     res.json(rows)
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al obtener promociones', error: err.message })
+    console.error('Error al obtener promociones', err.message)
+    res.status(500).json({ mensaje: 'Error al obtener promociones' })
   }
 }
 
@@ -63,7 +66,8 @@ const getAdminProductos = async (req, res) => {
     )
     res.json(rows)
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al obtener productos', error: err.message })
+    console.error('Error al obtener productos', err.message)
+    res.status(500).json({ mensaje: 'Error al obtener productos' })
   }
 }
 
@@ -82,7 +86,8 @@ const agregarProducto = async (req, res) => {
     )
     res.status(201).json({ mensaje: 'Producto agregado', id_producto: result.insertId })
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al agregar producto', error: err.message })
+    console.error('Error al agregar producto', err.message)
+    res.status(500).json({ mensaje: 'Error al agregar producto' })
   }
 }
 
@@ -110,7 +115,8 @@ const editarProducto = async (req, res) => {
     }
     res.json({ mensaje: 'Producto actualizado' })
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al editar producto', error: err.message })
+    console.error('Error al editar producto', err.message)
+    res.status(500).json({ mensaje: 'Error al editar producto' })
   }
 }
 
@@ -122,7 +128,8 @@ const eliminarProducto = async (req, res) => {
     await pool.query('UPDATE productos SET disponible = 0 WHERE id_producto = ?', [id])
     res.json({ mensaje: 'Producto desactivado' })
   } catch (err) {
-    res.status(500).json({ mensaje: 'Error al eliminar producto', error: err.message })
+    console.error('Error al eliminar producto', err.message)
+    res.status(500).json({ mensaje: 'Error al eliminar producto' })
   }
 }
 
