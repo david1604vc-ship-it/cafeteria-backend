@@ -42,8 +42,11 @@ const obtenerCliente = () => {
   return cliente
 }
 
+// SIN acentos a propósito: un SMS con acentos (í, ó…) usa otra codificación
+// que solo admite 70 caracteres por mensaje, y Twilio cobra por cada pedazo.
+// Sin acentos caben 160 → este texto cuesta 1 SMS en lugar de 2.
 const textoDelCodigo = (codigo) =>
-  `Cafetería 2 ITLC: tu código de verificación es ${codigo}. Vence en 5 minutos. No lo compartas.`
+  `Cafeteria 2 ITLC: tu codigo de verificacion es ${codigo}. Vence en 5 minutos. No lo compartas.`
 
 // ── SMS ────────────────────────────────────────────────────────────────
 const enviarPorSMS = async (telefono, codigo) => {
