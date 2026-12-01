@@ -3,7 +3,7 @@ const cors       = require('cors')
 const helmet     = require('helmet')
 const rateLimit  = require('express-rate-limit')
 const hpp        = require('hpp')
-require('dotenv').config()
+require('dotenv').config({ quiet: true })
 
 const app = express()
 
@@ -41,17 +41,23 @@ app.use(cors({
 app.use(express.json({ limit: '10kb' }))
 app.use(hpp())
 
-// ── Rate limiting general
+// ── Límite general de peticiones por IP
+// Las pantallas de cocina y caja se actualizan solas cada ~5 segundos
+// (≈180 peticiones cada 15 min por pantalla). Además, en una escuela muchos
+// celulares salen a internet con la MISMA IP. Por eso el límite es amplio;
+// el límite estricto está en login/registro/recuperación (abajo).
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 2000,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: { mensaje: 'Demasiadas peticiones, intenta más tarde' }
 }))
 
 // ── Rate limiting estricto para auth
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 50, // cambia de 10 a 50
+  max: 50,
   message: { mensaje: 'Demasiados intentos, intenta en 15 minutos' }
 })
 app.use('/api/auth/login',     authLimiter)

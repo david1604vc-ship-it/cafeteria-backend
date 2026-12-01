@@ -6,10 +6,10 @@
 const pool    = require('../db')
 const bcrypt  = require('bcryptjs')
 const jwt     = require('jsonwebtoken') 
-const twilio  = require('twilio')
+const { enviarCodigoVerificacion, CANAL } = require('../services/mensajes')
 const crypto  = require('crypto')
 const { body, validationResult } = require('express-validator')
-require('dotenv').config()
+require('dotenv').config({ quiet: true })
 
 // ── [1] FUNCIONES PURAS (Pure Functions)
 //    Su resultado depende SOLO de sus parámetros. No modifican nada externo.
@@ -67,10 +67,6 @@ const conManejadorDeErrores = (handler) => async (req, res) => {
 // ── [4] FUNCIONES ANÓNIMAS Y ARROW FUNCTIONS (Lambda)
 //    Usadas como callbacks en validadores y manejadores
 
-const twilioClient = twilio(
-  process.env.TWILIO_ACCOUNT_SID,
-  process.env.TWILIO_AUTH_TOKEN
-)
 
 // ── [5] VALIDADORES — expresiones lambda como callbacks de express-validator
 
@@ -205,35 +201,6 @@ const _loginLogica = async (req, res) => {
 
 const login = conManejadorDeErrores(conValidacion(_loginLogica))
 
-// ── ENVÍO DEL CÓDIGO POR WHATSAPP (sandbox de Twilio)
-//    Requiere que el usuario haya vinculado su WhatsApp mandando
-//    "join <código-sandbox>" al número +1 415 523 8886 (una vez cada 72h).
-const WHATSAPP_FROM = process.env.TWILIO_WHATSAPP_FROM || 'whatsapp:+14155238886'
-const WHATSAPP_TEMPLATE_SID = process.env.TWILIO_WHATSAPP_TEMPLATE_SID || 'HX2294f92c7a197a9fd5889d4835900a7c'
-
-const enviarCodigoPorWhatsApp = async (telefono, codigo) => {
-  // 1er intento: plantilla pre-aprobada "Verification Codes" (válida fuera de la ventana de 24h)
-  try {
-    await twilioClient.messages.create({
-      from: WHATSAPP_FROM,
-      to: `whatsapp:+52${telefono}`,
-      contentSid: WHATSAPP_TEMPLATE_SID,
-      contentVariables: JSON.stringify({ 1: codigo })
-    })
-    return
-  } catch (err) {
-    // Errores del canal (no vinculado / sin ventana / canal inactivo) se reportan tal cual;
-    // cualquier otro (p. ej. 21655 = plantilla no disponible) → probar mensaje libre
-    if ([63007, 63015, 63016].includes(err.code)) throw err
-  }
-  // 2do intento: mensaje libre (funciona dentro de las 24h posteriores al "join")
-  await twilioClient.messages.create({
-    from: WHATSAPP_FROM,
-    to: `whatsapp:+52${telefono}`,
-    body: `Tu código de verificación de Cafetería 2 ITLC es: ${codigo}. Válido por 5 minutos.`
-  })
-}
-
 // ── ENVIAR CÓDIGO
 const enviarCodigo = conManejadorDeErrores(async (req, res) => {
   // [2] Desestructuración
@@ -266,37 +233,14 @@ const enviarCodigo = conManejadorDeErrores(async (req, res) => {
     [rows[0].id_usuario, codigo, expira]
   )
 
-  try {
-    await enviarCodigoPorWhatsApp(telefono, codigo)
-  } catch (errTwilio) {
-    console.error('Twilio no pudo enviar el WhatsApp:', errTwilio.code, '-', errTwilio.message)
-    const ayudaVinculacion = process.env.TWILIO_SANDBOX_CODE
-      ? `Desde tu WhatsApp manda el mensaje "join ${process.env.TWILIO_SANDBOX_CODE}" al número +1 415 523 8886 e inténtalo de nuevo.`
-      : 'Vincula tu WhatsApp al sandbox de Twilio (en console.twilio.com: Messaging → Try it out → WhatsApp) e inténtalo de nuevo.'
-    // 63015 = WhatsApp no vinculado al sandbox · 63016 = ventana de 24h expirada
-    if (errTwilio.code === 63015 || errTwilio.code === 63016) {
-      return res.status(502).json({ mensaje: `No pudimos enviarte el WhatsApp. ${ayudaVinculacion}` })
-    }
-    // 63007 = el canal de WhatsApp no está activado en la cuenta de Twilio
-    if (errTwilio.code === 63007) {
-      return res.status(502).json({
-        mensaje: 'El canal de WhatsApp no está activado todavía en la cuenta de Twilio. Actívalo en console.twilio.com (Messaging → Try it out → WhatsApp) e inténtalo de nuevo.'
-      })
-    }
-    // 63038 = límite diario de mensajes del sandbox agotado (cuentas trial: 5/día)
-    if (errTwilio.code === 63038) {
-      return res.status(502).json({
-        mensaje: 'Se alcanzó el límite diario de mensajes de prueba de Twilio (5 al día). Inténtalo mañana, o actualiza la cuenta de Twilio para eliminar el límite.'
-      })
-    }
-    return res.status(502).json({
-      mensaje: 'No se pudo enviar el WhatsApp en este momento, inténtalo de nuevo más tarde'
-    })
+  // El envío (SMS o WhatsApp según TWILIO_CANAL) está en services/mensajes.js
+  const envio = await enviarCodigoVerificacion(telefono, codigo)
+  if (!envio.ok) {
+    return res.status(502).json({ mensaje: envio.mensaje })
   }
 
-  // Nunca registrar el código en los logs: quien lea los logs podría usarlo
-  console.log(`Código de recuperación enviado por WhatsApp a ***${telefono.slice(-4)}`)
-  res.json({ mensaje: 'Si el número existe, recibirás un código por WhatsApp' })
+  const via = CANAL === 'whatsapp' ? 'WhatsApp' : 'SMS'
+  res.json({ mensaje: `Si el número existe, recibirás un código por ${via}` })
 })
 
 // ── VERIFICAR CÓDIGO

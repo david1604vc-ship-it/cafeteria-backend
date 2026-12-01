@@ -179,6 +179,7 @@ INSERT INTO promociones (id_producto, titulo, descripcion, descuento, activo) VA
   (39, 'Descuento en café',  'Todos los miércoles 20% de descuento en cafés seleccionados.',        '20% OFF',  1);
 
 -- ⚠️ ADMIN SEMILLA — usuario de ejemplo para entrar al panel /admin
---    Teléfono: 5500000000  ·  Contraseña: Admin1234  (cámbiala tras el primer login)
+--    Teléfono: 5500000000  ·  Contraseña: ver db/semillas/CREDENCIALES-PRUEBA.local.md
+--    (CÁMBIALA tras el primer login: esta contraseña inicial fue pública)
 INSERT INTO usuarios (nombre, apellido, telefono, contrasena, id_rol, intentos_fallidos, activo) VALUES
   ('Admin', 'ITLC', '5500000000', '$2b$12$3Sha5DCnWy8mDvjSCDyKx.kjK8nCQ5KRfRiqPiJWyf.Mn1IM.WEI6', 1, 0, 1);

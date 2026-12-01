@@ -19,3 +19,5 @@ Thumbs.db
 
 # Respaldos de base de datos (contienen hashes de contraseñas)
 backups/
+# Archivos locales con credenciales (nunca subir)
+*.local.md
