@@ -15,6 +15,12 @@ npm run dev              # http://localhost:4000  (se reinicia al guardar)
 npm test                 # pruebas
 ```
 
+## Fotos de productos
+
+Se guardan en `uploads/productos/` (carpeta ignorada por Git: vive solo en el
+servidor). Al actualizar el backend en E-nova **no borres esa carpeta**.
+Requiere la dependencia `multer` → después de subir, ejecuta *Run NPM Install*.
+
 ## Base de datos (en este orden)
 
 | Archivo | Para qué |
@@ -32,6 +38,8 @@ npm test                 # pruebas
 | POST | `/api/auth/login` · `/registro` · `/recuperar/*` | Público |
 | GET | `/api/menu/categorias` · `/productos` · `/promociones` | Público |
 | POST/PUT/DELETE | `/api/menu/productos` | Administrador |
+| POST/DELETE | `/api/menu/productos/:id/foto` | Administrador (subir/quitar foto) |
+| GET | `/api/uploads/productos/...` | Público (las fotos) |
 | POST | `/api/pedidos` | Cliente |
 | GET | `/api/pedidos/mis` | Cualquiera con sesión |
 | GET | `/api/pedidos/cocina` | Cocina, admin |

@@ -189,9 +189,10 @@ const insertarPedido = async ({ id_usuario, items, nota, metodo_pago, origen, no
 const adjuntarDetalle = async (pedidos, conImagen = false) => {
   if (pedidos.length === 0) return pedidos
   const [detalle] = await pool.query(
-    `SELECT pd.*, pr.nombre${conImagen ? ', pr.imagen_url' : ''}
+    `SELECT pd.*, pr.nombre${conImagen ? ', pr.imagen_url, pr.subcategoria, c.nombre AS categoria' : ''}
      FROM pedido_detalle pd
      JOIN productos pr ON pd.id_producto = pr.id_producto
+     ${conImagen ? 'JOIN categorias c ON c.id_categoria = pr.id_categoria' : ''}
      WHERE pd.id_pedido IN (?)
      ORDER BY pd.id_detalle`,
     [pedidos.map(p => p.id_pedido)]

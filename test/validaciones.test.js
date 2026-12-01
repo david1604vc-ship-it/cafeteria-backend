@@ -93,3 +93,14 @@ test('administrador puede todo; cliente nada; estados inválidos nunca', () => {
   assert.equal(puedeCambiarEstado('administrador', 'pendiente', 'volando'), false)
   assert.equal(puedeCambiarEstado('administrador', 'listo', 'listo'), false)
 })
+
+// ── Fotos: solo se borran archivos propios con nombre válido ───────────
+const { archivoPropio } = require('../src/controllers/fotoController')
+
+test('archivoPropio: reconoce solo fotos subidas por el sistema', () => {
+  assert.equal(archivoPropio('/api/uploads/productos/prod-12-1764612345678.jpg'), 'prod-12-1764612345678.jpg')
+  assert.equal(archivoPropio('https://otra.com/foto.jpg'), null)
+  assert.equal(archivoPropio('/api/uploads/productos/../../.env'), null)
+  assert.equal(archivoPropio('/api/uploads/productos/hack.php'), null)
+  assert.equal(archivoPropio(null), null)
+})

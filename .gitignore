@@ -21,3 +21,9 @@ Thumbs.db
 backups/
 # Archivos locales con credenciales (nunca subir)
 *.local.md
+
+# Fotos subidas desde el panel (viven en el servidor, no en GitHub)
+uploads/
+
+# Capturas/documentos personales
+*.pdf

@@ -64,6 +64,19 @@ app.use('/api/auth/login',     authLimiter)
 app.use('/api/auth/registro',  authLimiter)
 app.use('/api/auth/recuperar', authLimiter)
 
+// ── Fotos de productos subidas desde el panel
+// Se sirven como archivos estáticos en /api/uploads/... (en E-nova solo
+// /api llega a Node, por eso van bajo /api). "cross-origin" permite que
+// el frontend las muestre aunque esté en otro dominio (p. ej. en desarrollo).
+app.use('/api/uploads', (req, res, next) => {
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+  next()
+}, express.static(require('path').join(__dirname, '..', 'uploads'), {
+  maxAge: '7d',          // el navegador las guarda una semana (cada foto nueva tiene otro nombre)
+  index: false,
+  dotfiles: 'deny',
+}))
+
 // ── Rutas
 app.use('/api/auth',    require('./routes/auth'))
 app.use('/api/menu',    require('./routes/menu'))
